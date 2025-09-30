@@ -9,73 +9,93 @@ import android.widget.BaseAdapter
 import android.widget.GridView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import elizalde.chris.mydigimind.R
 import elizalde.chris.mydigimind.Recordatorio
+import elizalde.chris.mydigimind.Task
 
 class HomeFragment : Fragment() {
 
-    private lateinit var gridView: GridView
-    private lateinit var adapter: GridViewAdapter
-    private val listaRecordatorios = mutableListOf<Recordatorio>()
-    private var inicializada = false
+    private var adaptador: RecordatorioAdapter? = null
+    private lateinit var homeViewModel: HomeViewModel
 
-    // This property is only valid between onCreateView and
-    // onDestroyView.
+    companion object {
+        var tasks = ArrayList<Task>()
+        var first = true
+    }
+
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val root = inflater.inflate(R.layout.fragment_home, container, false)
-        gridView = root.findViewById(R.id.gridViewRecordatorios)
+        homeViewModel = ViewModelProvider(this).get(HomeViewModel::class.java)
 
-        if (!inicializada) {
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            listaRecordatorios.add(Recordatorio("Practice", "Everyday", "17:00"))
-            inicializada = true
+        val root = inflater.inflate(R.layout.fragment_home, container, false)
+
+        if (first) {
+            fillTasks()
+            first = false
         }
 
-        adapter = GridViewAdapter(requireContext(), listaRecordatorios)
-        gridView.adapter = adapter
+        val gridview: GridView = root.findViewById(R.id.gridViewRecordatorios)
+
+        // Crear adaptador una sola vez
+        adaptador = RecordatorioAdapter(requireContext(), tasks)
+        gridview.adapter = adaptador
 
         return root
     }
 
+    fun fillTasks() {
+        tasks.add(Task("Tarea Quimica", arrayListOf("Tuesday"), "17:30"))
+        tasks.add(Task("Tarea Calculo 2", arrayListOf("Monday", "Sunday"), "17:40"))
+        tasks.add(Task("Tarea Programación 3", arrayListOf("Wednesday"), "14:00"))
+        tasks.add(Task("Trabajo Metodos Numericos", arrayListOf("Saturday"), "11:00"))
+        tasks.add(Task("Investigacion Modelado", arrayListOf("Friday"), "13:00"))
+        tasks.add(Task("Practice 6", arrayListOf("Thursday"), "10:40"))
+        tasks.add(Task("Practice 7", arrayListOf("Monday"), "12:00"))
+    }
 
-    private class GridViewAdapter(private val context: Context, private val listaRecordatorios: List<Recordatorio>) : BaseAdapter() {
+    fun actualizarLista() {
+        adaptador?.notifyDataSetChanged()
+    }
+}
 
-        override fun getCount(): Int{
-            return listaRecordatorios.size
-        }
+class RecordatorioAdapter : BaseAdapter {
+    var tasks = ArrayList<Task>()
+    var context: Context? = null
 
-        override fun getItem(position: Int): Any {
-            return listaRecordatorios[position]
-        }
+    constructor(context: Context, tasks: ArrayList<Task>) {
+        this.context = context
+        this.tasks = tasks
+    }
 
-        override fun getItemId(position: Int): Long {
-            return position.toLong()
-        }
+    override fun getCount(): Int {
+        return tasks.size
+    }
 
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val recordatorio = listaRecordatorios[position]
-            val inflater = LayoutInflater.from(context)
-            val vista = convertView ?: inflater.inflate(R.layout.recordatorio, parent, false)
+    override fun getItem(position: Int): Any {
+        return tasks[position]
+    }
 
-            val txtNombre: TextView = vista.findViewById(R.id.txtNombreRecordatorio)
-            val txtDias: TextView = vista.findViewById(R.id.txtDiasRecordatorio)
-            val txtTiempo: TextView = vista.findViewById(R.id.txtTiempoRecordatorio)
+    override fun getItemId(position: Int): Long {
+        return position.toLong()
+    }
 
-            txtNombre.text = recordatorio.nombres
-            txtDias.text = recordatorio.dias
-            txtTiempo.text = recordatorio.tiempo
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+        val task = tasks[position]
+        val inflator = LayoutInflater.from(context)
+        val vista = inflator.inflate(R.layout.recordatorio, null)
 
-            return vista
-        }
+        val tvNombreRecordatorio: TextView = vista.findViewById(R.id.txtNombreRecordatorio)
+        val tvDiasRecordatorio: TextView = vista.findViewById(R.id.txtDiasRecordatorio)
+        val tvTiempoRecordatorio: TextView = vista.findViewById(R.id.txtTiempoRecordatorio)
+
+        tvNombreRecordatorio.text = task.title
+        tvDiasRecordatorio.text = task.days.joinToString(", ")
+        tvTiempoRecordatorio.text = task.time
+
+        return vista
     }
 }
